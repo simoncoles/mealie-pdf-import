@@ -16,8 +16,16 @@ from pdf2image import convert_from_bytes
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+# Configuration constants
+MAX_UPLOAD_SIZE = 16 * 1024 * 1024  # 16MB max file size
+
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
+if not app.config['SECRET_KEY']:
+    import secrets
+    app.config['SECRET_KEY'] = secrets.token_hex(32)
+    app.logger.warning('Using generated SECRET_KEY. Set SECRET_KEY environment variable for production.')
+
+app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_SIZE
 
 # Mealie configuration
 MEALIE_BASE_URL = os.environ.get('MEALIE_BASE_URL', 'http://localhost:9925')
@@ -72,7 +80,15 @@ def upload_image_to_mealie(image_data, filename):
             if response.status_code == 200:
                 return response.json()
             else:
-                raise Exception(f"Mealie API error: {response.status_code} - {response.text}")
+                # Sanitize error message to avoid exposing sensitive information
+                error_msg = f"Mealie API error: {response.status_code}"
+                if response.status_code == 401:
+                    error_msg += " - Invalid or expired API token"
+                elif response.status_code == 404:
+                    error_msg += " - Mealie API endpoint not found"
+                else:
+                    error_msg += " - Request failed"
+                raise Exception(error_msg)
                 
         finally:
             # Clean up temporary file
@@ -123,10 +139,10 @@ def upload_file():
         
     except ValueError as e:
         app.logger.error(f"Configuration error: {e}")
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Service configuration error'}), 500
     except Exception as e:
         app.logger.error(f"Error processing file: {e}")
-        return jsonify({'error': f'Failed to process file: {str(e)}'}), 500
+        return jsonify({'error': 'Failed to process file. Please try again.'}), 500
 
 
 @app.route('/health')
@@ -136,5 +152,5 @@ def health_check():
 
 
 if __name__ == '__main__':
-    # Development server
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Development server - disable debug in production
+    app.run(host='0.0.0.0', port=5000, debug=False)

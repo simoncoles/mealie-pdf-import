@@ -23,8 +23,12 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Drag and drop events
-    dropZone.addEventListener('click', () => {
-        fileInput.click();
+    // Drop zone click handling
+    dropZone.addEventListener('click', (e) => {
+        // Only open file dialog if clicking on the drop zone itself, not when results are showing
+        if (results.style.display === 'none' || results.style.display === '') {
+            fileInput.click();
+        }
     });
 
     dropZone.addEventListener('dragover', (e) => {
@@ -117,21 +121,38 @@ document.addEventListener('DOMContentLoaded', function() {
         const resultItem = document.createElement('div');
         resultItem.className = `result-item result-${type}`;
         
-        resultItem.innerHTML = `
-            <strong>${title}</strong>
-            ${details ? `<div>${details}</div>` : ''}
-        `;
+        // Use textContent to prevent XSS
+        const titleElement = document.createElement('strong');
+        titleElement.textContent = title;
+        resultItem.appendChild(titleElement);
+        
+        if (details) {
+            const detailsElement = document.createElement('div');
+            detailsElement.textContent = details;
+            resultItem.appendChild(detailsElement);
+        }
 
         resultsContent.appendChild(resultItem);
         results.style.display = 'block';
+        addClearButton();
 
         // Auto-scroll to results
         results.scrollIntoView({ behavior: 'smooth' });
     }
 
-    // Clear results when clicking on drop zone
-    dropZone.addEventListener('click', () => {
-        resultsContent.innerHTML = '';
-        results.style.display = 'none';
-    });
+    // Add clear results button
+    function addClearButton() {
+        if (!document.getElementById('clear-results-btn')) {
+            const clearBtn = document.createElement('button');
+            clearBtn.id = 'clear-results-btn';
+            clearBtn.textContent = 'Clear Results';
+            clearBtn.style.cssText = 'margin-top: 10px; background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;';
+            clearBtn.addEventListener('click', () => {
+                resultsContent.innerHTML = '';
+                results.style.display = 'none';
+                clearBtn.remove();
+            });
+            results.appendChild(clearBtn);
+        }
+    }
 });
