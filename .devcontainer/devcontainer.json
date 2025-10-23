@@ -1,0 +1,41 @@
+{
+    "name": "Mealie PDF Import",
+    "image": "mcr.microsoft.com/devcontainers/python:3.11",
+    "features": {
+        "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    },
+    "postCreateCommand": "pip install -r requirements.txt && apt-get update && apt-get install -y poppler-utils",
+    "forwardPorts": [5000],
+    "portsAttributes": {
+        "5000": {
+            "label": "Flask App",
+            "onAutoForward": "notify"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.flake8",
+                "ms-python.black-formatter",
+                "ms-vscode.vscode-json",
+                "redhat.vscode-yaml",
+                "bradlc.vscode-tailwindcss"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/usr/local/bin/python",
+                "python.formatting.provider": "black",
+                "python.linting.enabled": true,
+                "python.linting.flake8Enabled": true,
+                "editor.formatOnSave": true
+            }
+        }
+    },
+    "mounts": [
+        "source=${localWorkspaceFolder}/.devcontainer/data,target=/workspace/data,type=bind"
+    ],
+    "remoteEnv": {
+        "FLASK_ENV": "development",
+        "FLASK_DEBUG": "1"
+    }
+}

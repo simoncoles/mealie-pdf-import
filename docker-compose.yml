@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  mealie-pdf-import:
+    build: .
+    # Or use the pre-built image:
+    # image: ghcr.io/simoncoles/mealie-pdf-import:latest
+    ports:
+      - "5000:5000"
+    environment:
+      - MEALIE_BASE_URL=${MEALIE_BASE_URL:-http://mealie:9925}
+      - MEALIE_API_TOKEN=${MEALIE_API_TOKEN}
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - mealie
+    networks:
+      - mealie-network
+
+  # Optional: Include Mealie service for testing
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    ports:
+      - "9925:9000"
+    environment:
+      - ALLOW_SIGNUP=true
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - MAX_WORKERS=1
+      - WEB_CONCURRENCY=1
+      - BASE_URL=http://localhost:9925
+    volumes:
+      - mealie-data:/app/data/
+    restart: unless-stopped
+    networks:
+      - mealie-network
+
+volumes:
+  uploads:
+  mealie-data:
+
+networks:
+  mealie-network:
+    driver: bridge
